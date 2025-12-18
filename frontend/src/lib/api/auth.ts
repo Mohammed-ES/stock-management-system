@@ -16,7 +16,7 @@ export async function loginUser(email: string, password: string): Promise<User> 
       if (email === 'magasinier@stockmaster.ma' && password === 'password123') {
         resolve({
           id: '1',
-          name: 'Mohammed Admin',
+          name: 'Admin',
           email: 'magasinier@stockmaster.ma',
           role: 'magasinier',
         });
@@ -45,7 +45,7 @@ export async function getCurrentUser(): Promise<User | null> {
       // Mock user session
       const mockUser: User = {
         id: '1',
-        name: 'Mohammed Admin',
+        name: 'Admin',
         email: 'magasinier@stockmaster.ma',
         role: 'magasinier',
       };

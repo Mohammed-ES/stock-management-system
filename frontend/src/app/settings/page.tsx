@@ -11,7 +11,7 @@ import { User, Lock, CheckCircle2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const [profileData, setProfileData] = useState({
-    name: 'Mohammed Admin',
+    name: 'Admin',
     email: 'magasinier@stockmaster.ma',
     role: 'Magasinier',
   });

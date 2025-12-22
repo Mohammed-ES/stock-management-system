@@ -1,19 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { updatePassword } from '@/lib/api/auth';
+import { updatePassword, updateProfile, getCurrentUser } from '@/lib/api/auth';
 import { User, Lock, CheckCircle2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const [profileData, setProfileData] = useState({
-    name: 'Admin',
-    email: 'magasinier@stockmaster.ma',
-    role: 'Magasinier',
+    name: '',
+    email: '',
+    role: '',
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -24,18 +24,51 @@ export default function SettingsPage() {
 
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSuccess, setProfileSuccess] = useState(false);
+
+  useEffect(() => {
+    async function loadUserData() {
+      try {
+        const user = await getCurrentUser();
+        setProfileData({
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        });
+      } catch (error) {
+        console.error('Failed to load user data:', error);
+        setProfileError('Failed to load user data');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadUserData();
+  }, []);
 
   async function handleUpdateProfile(e: React.FormEvent) {
     e.preventDefault();
     setIsUpdatingProfile(true);
-    
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    setIsUpdatingProfile(false);
-    alert('Profile updated successfully!');
+    setProfileError('');
+    setProfileSuccess(false);
+
+    try {
+      const updatedUser = await updateProfile(profileData.name, profileData.email);
+      setProfileData({
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+      });
+      setProfileSuccess(true);
+      setTimeout(() => setProfileSuccess(false), 5000);
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Failed to update profile');
+    } finally {
+      setIsUpdatingProfile(false);
+    }
   }
 
   async function handleUpdatePassword(e: React.FormEvent) {
@@ -94,6 +127,19 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {profileError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                  {profileError}
+                </div>
+              )}
+              {profileSuccess && (
+                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  <span className="text-green-800 text-sm">
+                    Profile updated successfully! Your email has been updated in the database.
+                  </span>
+                </div>
+              )}
               <form onSubmit={handleUpdateProfile} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name</Label>
@@ -103,6 +149,7 @@ export default function SettingsPage() {
                     onChange={(e) =>
                       setProfileData({ ...profileData, name: e.target.value })
                     }
+                    disabled={isLoading}
                     required
                   />
                 </div>
@@ -115,6 +162,7 @@ export default function SettingsPage() {
                     onChange={(e) =>
                       setProfileData({ ...profileData, email: e.target.value })
                     }
+                    disabled={isLoading}
                     required
                   />
                 </div>
@@ -122,7 +170,7 @@ export default function SettingsPage() {
                   <Label htmlFor="role">Role</Label>
                   <Input id="role" value={profileData.role} disabled className="bg-gray-50" />
                 </div>
-                <Button type="submit" className="w-full" disabled={isUpdatingProfile}>
+                <Button type="submit" className="w-full" disabled={isUpdatingProfile || isLoading}>
                   {isUpdatingProfile ? 'Updating...' : 'Update Profile'}
                 </Button>
               </form>

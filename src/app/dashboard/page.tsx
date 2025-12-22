@@ -34,6 +34,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function loadDashboardData() {
+      // Vérifier si l'utilisateur est connecté
+      const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+      if (!token) {
+        window.location.href = '/login';
+        return;
+      }
+      
       try {
         const [products, categories, movements, flowData] = await Promise.all([
           getProducts(),
@@ -42,20 +49,40 @@ export default function DashboardPage() {
           getStockFlowData(),
         ]);
 
+        console.log('Dashboard data loaded:', { 
+          productsCount: products.length, 
+          categoriesCount: categories.length,
+          movementsCount: movements.length,
+          flowData: flowData
+        });
+
+        // Transformer les données du flux de stock pour le graphique
+        let chartData: StockFlowData[] = [];
+        if (flowData && flowData.dates && Array.isArray(flowData.dates)) {
+          chartData = flowData.dates.map((date: string, index: number) => ({
+            month: date,
+            entries: flowData.entries[index] || 0,
+            exits: flowData.exits[index] || 0,
+          }));
+        }
+
         setTotalProducts(products.length);
         setTotalCategories(categories.length);
         setLowStockAlerts(products.filter((p) => p.quantity < 10).length);
         setRecentMovements(movements);
-        setStockFlowData(flowData);
+        setStockFlowData(chartData);
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
+        // L'erreur 401 sera gérée automatiquement par apiCall qui redirige vers login
       } finally {
         setIsLoading(false);
       }
     }
 
-    loadDashboardData();
-  }, []);
+    if (mounted) {
+      loadDashboardData();
+    }
+  }, [mounted]);
 
   const stats = [
     {

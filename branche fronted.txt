@@ -1,7 +1,0 @@
-cd "d:\New Project\StockMaster"
-git checkout -b frontend
-git push -u origin frontend
-
-git add .
-git commit -m "feat: vos modifications"
-git push origin frontend

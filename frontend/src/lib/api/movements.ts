@@ -1,66 +1,32 @@
 import { Movement, StockFlowData } from '@/types';
-import { mockMovements, mockStockFlowData } from '@/lib/mock/movements';
+import { apiCall } from '@/lib/config';
 
 // Placeholder API functions - will be replaced with actual backend calls
 
 export async function getMovements(): Promise<Movement[]> {
-  // TODO: Replace with actual API call
-  // return await fetch('/api/movements').then(res => res.json());
-  
-  return new Promise((resolve) => {
-    setTimeout(() => resolve([...mockMovements]), 400);
-  });
+  return await apiCall('/api/movements');
 }
 
 export async function getMovement(id: string): Promise<Movement | null> {
-  // TODO: Replace with actual API call
-  // return await fetch(`/api/movements/${id}`).then(res => res.json());
-  
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const movement = mockMovements.find(m => m.id === id);
-      resolve(movement || null);
-    }, 200);
-  });
+  try {
+    return await apiCall(`/api/movements/${id}`);
+  } catch (error) {
+    return null;
+  }
 }
 
 export async function createMovement(movement: Omit<Movement, 'id'>): Promise<Movement> {
-  // TODO: Replace with actual API call
-  // return await fetch('/api/movements', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(movement)
-  // }).then(res => res.json());
-  
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const newMovement: Movement = {
-        ...movement,
-        id: Math.random().toString(36).substr(2, 9),
-      };
-      mockMovements.unshift(newMovement);
-      resolve(newMovement);
-    }, 500);
+  return await apiCall('/api/movements', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(movement)
   });
 }
 
-export async function getStockFlowData(): Promise<StockFlowData[]> {
-  // TODO: Replace with actual API call
-  // return await fetch('/api/movements/flow').then(res => res.json());
-  
-  return new Promise((resolve) => {
-    setTimeout(() => resolve([...mockStockFlowData]), 300);
-  });
+export async function getStockFlowData(): Promise<any> {
+  return await apiCall('/api/movements/flow');
 }
 
 export async function getRecentMovements(limit: number = 10): Promise<Movement[]> {
-  // TODO: Replace with actual API call
-  // return await fetch(`/api/movements/recent?limit=${limit}`).then(res => res.json());
-  
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const sorted = [...mockMovements].sort((a, b) => b.date.getTime() - a.date.getTime());
-      resolve(sorted.slice(0, limit));
-    }, 300);
-  });
+  return await apiCall(`/api/movements/recent?limit=${limit}`);
 }

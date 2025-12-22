@@ -48,3 +48,9 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     """Schema for JWT token data."""
     user_id: Optional[int] = None
+
+
+class PasswordChange(BaseModel):
+    """Schema for changing password."""
+    old_password: str = Field(..., min_length=6)
+    new_password: str = Field(..., min_length=6)

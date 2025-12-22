@@ -17,6 +17,8 @@ import {
 import { getCategories, createCategory, updateCategory, deleteCategory } from '@/lib/api/categories';
 import { Category } from '@/types';
 import { Plus, Edit, Trash2, FolderTree } from 'lucide-react';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import Toast from '@/components/ui/Toast';
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -24,6 +26,9 @@ export default function CategoriesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState({ name: '', description: '' });
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     loadCategories();
@@ -69,13 +74,23 @@ export default function CategoriesPage() {
   }
 
   async function handleDelete(categoryId: string) {
-    if (confirm('⚠️ Delete Category - Are you sure you want to permanently delete this category? This action cannot be undone.')) {
-      try {
-        await deleteCategory(id);
-        await loadCategories();
-      } catch (error) {
-        console.error('Failed to delete category:', error);
-      }
+    setCategoryToDelete(categoryId);
+    setDeleteConfirmOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!categoryToDelete) return;
+    
+    try {
+      await deleteCategory(categoryToDelete);
+      await loadCategories();
+      setToast({ message: 'Category deleted successfully', type: 'success' });
+    } catch (error) {
+      console.error('Failed to delete category:', error);
+      setToast({ message: 'Failed to delete category', type: 'error' });
+    } finally {
+      setDeleteConfirmOpen(false);
+      setCategoryToDelete(null);
     }
   }
 
@@ -138,7 +153,10 @@ export default function CategoriesPage() {
                             <p className="text-sm text-gray-600">{category.description}</p>
                           )}
                           <p className="mt-2 text-xs text-gray-500">
-                            Created {new Date(category.createdAt).toLocaleDateString()}
+                            {category.createdAt 
+                              ? `Created ${new Date(category.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`
+                              : 'Recently created'
+                            }
                           </p>
                         </div>
                       </div>
@@ -155,7 +173,7 @@ export default function CategoriesPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDeleteCategory(category.id)}
+                          onClick={() => handleDelete(category.id)}
                           className="text-red-600 hover:bg-red-50 hover:text-red-700"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -223,6 +241,25 @@ export default function CategoriesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title="Delete Category"
+        description="Are you sure you want to permanently delete this category? This action cannot be undone and may affect products using this category."
+        onConfirm={confirmDelete}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+      />
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </DashboardLayout>
   );
 }

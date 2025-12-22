@@ -1,224 +1,240 @@
-# StockMaster - Warehouse Management System
+# 📦 StockMaster Pro - Système de Gestion de Stock
 
-A modern, production-ready stock management web application built for Moroccan companies using Next.js 14, TypeScript, and Tailwind CSS.
+![StockMaster](https://img.shields.io/badge/Version-1.0.0-blue)
+![Next.js](https://img.shields.io/badge/Next.js-14.2-black)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-blue)
 
-## 🚀 Features
+## 🎯 Description
 
-- **Authentication**: Secure login page for warehouse managers (magasinier)
-- **Dashboard**: Real-time overview with statistics, charts, and recent activities
-- **Product Management**: Full CRUD operations with search and pagination
-- **Category Management**: Organize products with custom categories
-- **Stock Movements**: Track entries and exits with detailed history
-- **Settings**: User profile and password management
-- **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **Modern UI**: Beautiful interface with smooth animations and transitions
+**StockMaster Pro** est une application web moderne et professionnelle de gestion de stock (warehouse management system). Elle permet aux entreprises de gérer efficacement leur inventaire, suivre les mouvements de produits, et obtenir des analyses en temps réel.
 
-## 📁 Project Structure
+### ✨ Fonctionnalités Principales
+
+- 🔐 **Authentification sécurisée** - Système JWT avec gestion des sessions
+- 📊 **Dashboard interactif** - Statistiques en temps réel avec graphiques
+- 📦 **Gestion des produits** - CRUD complet avec recherche et tri alphabétique
+- 🏷️ **Gestion des catégories** - Organisation des produits par catégories
+- 📈 **Suivi des mouvements** - Historique complet des entrées/sorties avec recherche
+- 📤 **Import/Export CSV** - Import et export de données en masse
+- 👤 **Profil utilisateur** - Gestion du profil et des paramètres
+- 🌐 **Interface moderne** - Design responsive avec Tailwind CSS
+- ⚡ **Performance optimale** - Recherche instantanée et pagination efficace
+
+## 🏗️ Architecture
 
 ```
-src/
-├── app/                      # Next.js App Router pages
-│   ├── login/               # Login page
-│   ├── dashboard/           # Dashboard page
-│   ├── products/            # Products management
-│   ├── categories/          # Categories management
-│   ├── movements/           # Stock movements
-│   ├── settings/            # Settings page
-│   ├── layout.tsx           # Root layout
-│   ├── page.tsx             # Home (redirects to login)
-│   └── globals.css          # Global styles
-├── components/
-│   ├── layout/              # Layout components
-│   │   ├── Sidebar.tsx      # Navigation sidebar
-│   │   ├── Header.tsx       # Top header with user menu
-│   │   └── DashboardLayout.tsx
-│   ├── charts/              # Chart components
-│   │   └── StockChart.tsx   # Recharts line chart
-│   ├── modals/              # Modal dialogs
-│   │   └── ProductModal.tsx
-│   └── ui/                  # Shadcn/ui components
-│       ├── button.tsx
-│       ├── card.tsx
-│       ├── input.tsx
-│       ├── dialog.tsx
-│       ├── table.tsx
-│       ├── select.tsx
-│       ├── label.tsx
-│       └── dropdown-menu.tsx
-├── lib/
-│   ├── api/                 # API placeholder functions
-│   │   ├── auth.ts         # Authentication
-│   │   ├── products.ts     # Products API
-│   │   ├── categories.ts   # Categories API
-│   │   └── movements.ts    # Movements API
-│   ├── mock/                # Mock data
-│   │   ├── products.ts
-│   │   ├── categories.ts
-│   │   └── movements.ts
-│   └── utils.ts             # Utility functions
-└── types/
-    └── index.ts             # TypeScript interfaces
+StockMaster/
+├── src/               # Application Next.js 14 (Frontend)
+├── backend/           # API FastAPI avec PostgreSQL
+├── .env.local        # Configuration frontend
+└── README.md         # Ce fichier
 ```
 
-## 🛠️ Tech Stack
+## 🚀 Démarrage Rapide
 
-- **Framework**: Next.js 14 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **UI Components**: Shadcn/ui (Radix UI primitives)
-- **Charts**: Recharts
-- **Icons**: Lucide React
-- **State Management**: React Hooks
+### Prérequis
 
-## 📦 Installation
+- Node.js 18+ et npm
+- Python 3.11+
+- Docker et Docker Compose (recommandé)
+- PostgreSQL 15 (si sans Docker)
 
-1. **Install dependencies**:
+### Installation
+
+#### Option 1: Avec Docker (Recommandé)
+
 ```bash
+# 1. Cloner le repository
+git clone https://github.com/votre-compte/stockmaster.git
+cd stockmaster
+
+# 2. Démarrer le backend avec Docker
+cd backend
+docker-compose up -d
+
+# 3. Installer et démarrer le frontend
+cd ..
 npm install
-```
-
-2. **Run the development server**:
-```bash
 npm run dev
 ```
 
-3. **Open your browser**:
-Navigate to [http://localhost:3000](http://localhost:3000)
-
-## 🔐 Demo Credentials
-
-- **Email**: magasinier@stockmaster.ma
-- **Password**: password123
-
-## 🎨 Pages Overview
-
-### 1. Login Page (`/login`)
-- Beautiful animated background
-- Email and password authentication
-- Error handling and validation
-- Demo credentials displayed
-
-### 2. Dashboard (`/dashboard`)
-- Statistics cards (total products, categories, low stock alerts)
-- Stock flow chart (last 6 months)
-- Recent movements table
-- Real-time data updates
-
-### 3. Products Page (`/products`)
-- Complete product listing with pagination
-- Search functionality
-- Add/Edit/Delete operations
-- Product details: name, category, quantity, supplier, unit price
-- Low stock indicators
-
-### 4. Categories Page (`/categories`)
-- Grid view of all categories
-- Add/Edit/Delete categories
-- Category descriptions
-- Beautiful card layout
-
-### 5. Movements Page (`/movements`)
-- Track all stock entries and exits
-- Add new movements
-- Statistics cards (total entries, exits, net flow)
-- Complete movement history
-
-### 6. Settings Page (`/settings`)
-- Profile information management
-- Password change functionality
-- Application information
-- Form validation
-
-## 🔧 API Integration (Future Backend)
-
-All API calls are currently using **placeholder functions** with mock data. To integrate with your Java + SQL backend:
-
-1. Update functions in `src/lib/api/` files
-2. Replace mock API calls with actual fetch/axios calls
-3. Update the endpoint URLs to match your backend
-4. Add proper error handling and authentication tokens
-
-Example:
-```typescript
-// Current (Mock)
-export async function getProducts(): Promise<Product[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve([...mockProducts]), 500);
-  });
-}
-
-// Future (Real API)
-export async function getProducts(): Promise<Product[]> {
-  const response = await fetch('http://your-backend-url/api/products', {
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-  });
-  return await response.json();
-}
-```
-
-## 🎯 Key Features
-
-### Responsive Design
-- Mobile-first approach
-- Sidebar collapses on mobile
-- Touch-friendly interface
-- Optimized for all screen sizes
-
-### Modern UI/UX
-- Smooth transitions and animations
-- Loading states and skeletons
-- Error handling with user feedback
-- Professional color scheme
-- Consistent spacing and typography
-
-### Performance
-- Client-side rendering with React hooks
-- Optimized bundle size
-- Lazy loading where appropriate
-- Efficient state management
-
-## 📝 Customization
-
-### Colors
-Modify `src/app/globals.css` to change the color scheme:
-```css
-:root {
-  --primary: 221.2 83.2% 53.3%;
-  --secondary: 210 40% 96.1%;
-  /* ... */
-}
-```
-
-### Branding
-Update `src/components/layout/Sidebar.tsx` to change logo and app name.
-
-## 🚀 Production Build
+#### Option 2: Sans Docker
 
 ```bash
-npm run build
-npm start
+# 1. Configuration du Backend
+cd backend
+pip install -r requirements.txt
+python create_admin.py
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+
+# 2. Configuration du Frontend (nouveau terminal)
+npm install
+npm run dev
 ```
 
-## 📄 License
+### Accès à l'Application
 
-This project is proprietary and confidential.
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
 
-## 👨‍💻 Development Notes
+### Credentials par Défaut
 
-- All TypeScript types are defined in `src/types/index.ts`
-- Mock data is stored in `src/lib/mock/`
-- Reusable UI components follow shadcn/ui patterns
-- All pages use the `DashboardLayout` wrapper for consistency
-- Form validation is implemented on all input forms
-- All monetary values are in MAD (Moroccan Dirham)
+```
+Email: admin@stockmaster.com
+Password: admin123
+```
 
-## 🤝 Contributing
+## 📁 Structure du Projet
 
-This is a frontend-only implementation. Backend integration pending.
+### Frontend (`/src`)
+
+```
+src/
+├── app/                    # Pages Next.js 14
+│   ├── login/             # Page de connexion
+│   ├── dashboard/         # Tableau de bord
+│   ├── products/          # Gestion produits
+│   ├── categories/        # Gestion catégories
+│   ├── movements/         # Mouvements de stock
+│   └── settings/          # Paramètres utilisateur
+├── components/            # Composants réutilisables
+│   ├── layout/           # Layouts de page
+│   ├── modals/           # Modales (ProductModal, etc.)
+│   └── ui/               # Composants UI (shadcn/ui)
+└── lib/                  # Utilitaires
+    ├── api/              # Fonctions API
+    └── config.ts         # Configuration & transformation
+```
+
+### Backend (`/backend`)
+
+```
+backend/
+├── app/
+│   ├── api/              # Routes API
+│   │   ├── auth.py      # Authentification
+│   │   ├── products.py  # Produits
+│   │   ├── categories.py # Catégories
+│   │   └── movements.py  # Mouvements
+│   ├── models/           # Modèles SQLAlchemy
+│   ├── schemas/          # Schémas Pydantic
+│   └── core/             # Configuration & sécurité
+├── alembic/              # Migrations base de données
+├── docker-compose.yml    # Configuration Docker
+└── requirements.txt      # Dépendances Python
+```
+
+## 🔧 Technologies Utilisées
+
+### Frontend
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript 5
+- **Styling**: Tailwind CSS 3
+- **UI Components**: shadcn/ui + Radix UI
+- **Charts**: Recharts
+- **Icons**: Lucide React
+- **HTTP Client**: Fetch API avec JWT
+
+### Backend
+- **Framework**: FastAPI 0.115
+- **Language**: Python 3.12
+- **Database**: PostgreSQL 15
+- **ORM**: SQLAlchemy 2.0
+- **Authentication**: JWT (python-jose)
+- **Validation**: Pydantic V2
+- **Migrations**: Alembic
+- **Containerization**: Docker & Docker Compose
+
+## 📚 Documentation Complète
+
+- [🏗️ Architecture](./ARCHITECTURE.md) - Architecture complète du système
+- [🔧 Backend Documentation](./backend/README.md) - Documentation détaillée du backend
+
+## 🔐 Sécurité
+
+- ✅ Tokens JWT avec expiration (30 minutes)
+- ✅ Mots de passe hachés avec bcrypt
+- ✅ Protection CORS configurée
+- ✅ Validation Pydantic sur toutes les entrées
+- ✅ Protection SQL injection via ORM
+- ✅ Headers de sécurité HTTP
+
+## 🎨 Fonctionnalités Avancées
+
+### Dashboard
+- Statistiques en temps réel (produits, catégories, mouvements)
+- Graphiques de flux de stock (entrées/sorties)
+- Liste des mouvements récents
+- Indicateurs visuels de stock (vert/jaune/rouge)
+
+### Gestion des Produits
+- Tri alphabétique automatique (A-Z)
+- Recherche instantanée (nom, catégorie, fournisseur)
+- Pagination (8 produits par page)
+- Import/Export CSV avec mapping de catégories
+- Validation complète des données
+
+### Gestion des Mouvements
+- Tri alphabétique par produit
+- Recherche multi-critères (produit, type, date, notes)
+- Pagination (10 mouvements par page)
+- Graphiques de distribution (pie chart)
+- Statistiques de transactions (bar chart)
+- Déduplication automatique
+
+### Transformation des Données
+- **Bidirectionnelle**: camelCase ↔ snake_case
+- **Frontend → Backend**: categoryId → category_id
+- **Backend → Frontend**: category_id → categoryId
+- Automatique via `apiCall()` dans config.ts
+
+## 🐛 Résolution de Problèmes
+
+### Backend ne démarre pas
+```bash
+cd backend
+docker-compose down -v
+docker-compose up -d
+```
+
+### Erreur de connexion Frontend/Backend
+1. Vérifier que le backend tourne sur http://localhost:8000
+2. Vérifier `.env.local`: `NEXT_PUBLIC_API_URL=http://localhost:8000`
+3. Vérifier CORS dans backend (port 3000 autorisé)
+
+### Token expiré
+- Les tokens expirent après 30 minutes
+- Reconnectez-vous pour obtenir un nouveau token
+
+## 📊 Performances
+
+- ⚡ Recherche instantanée côté client
+- ⚡ Pagination efficace pour grandes listes
+- ⚡ Déduplication automatique des données
+- ⚡ Tri alphabétique optimisé
+- ⚡ Transformation bidirectionnelle sans latence
+
+## 👥 Contribution
+
+Les contributions sont les bienvenues! Pour contribuer:
+
+1. Forkez le projet
+2. Créez votre branche (`git checkout -b feature/AmazingFeature`)
+3. Committez vos changements (`git commit -m 'Add AmazingFeature'`)
+4. Pushez vers la branche (`git push origin feature/AmazingFeature`)
+5. Ouvrez une Pull Request
+
+## 📄 Licence
+
+Ce projet est sous licence MIT.
+
+## 👤 Auteur
+
+**StockMaster Team**
 
 ---
 
-Built with ❤️ for Moroccan businesses
+⭐ Si ce projet vous a été utile, n'hésitez pas à lui donner une étoile sur GitHub!

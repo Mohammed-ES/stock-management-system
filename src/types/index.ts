@@ -6,31 +6,35 @@ export interface User {
 }
 
 export interface Product {
-  id: string;
+  id: string | number;
   name: string;
-  category: string;
+  category?: string;
+  categoryId?: number;
+  categoryName?: string;
   quantity: number;
   supplier: string;
   unitPrice: number;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Date | string;
+  updatedAt?: Date | string;
 }
 
 export interface Category {
-  id: string;
+  id: string | number;
   name: string;
   description?: string;
-  createdAt: Date;
+  createdAt: Date | string;
 }
 
 export interface Movement {
-  id: string;
-  productId: string;
+  id: string | number;
+  productId: string | number;
   productName: string;
   quantity: number;
-  type: 'entry' | 'exit';
-  date: Date;
+  type: 'IN' | 'OUT' | 'entry' | 'exit';
+  date: Date | string;
   notes?: string;
+  createdBy?: number;
+  userName?: string;
 }
 
 export interface DashboardStats {

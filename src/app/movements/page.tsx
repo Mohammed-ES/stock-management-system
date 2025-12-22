@@ -32,7 +32,7 @@ import {
 import { getMovements, createMovement } from '@/lib/api/movements';
 import { getProducts } from '@/lib/api/products';
 import { Movement, Product } from '@/types';
-import { Plus, TrendingUp, TrendingDown, ArrowLeftRight, Download, BarChart3, PieChart } from 'lucide-react';
+import { Plus, TrendingUp, TrendingDown, ArrowLeftRight, Download, BarChart3, PieChart, Search } from 'lucide-react';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 export default function MovementsPage() {
@@ -40,6 +40,9 @@ export default function MovementsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const itemsPerPage = 10;
   const [formData, setFormData] = useState({
     productId: '',
     productName: '',
@@ -59,8 +62,34 @@ export default function MovementsPage() {
         getMovements(),
         getProducts(),
       ]);
-      setMovements(movementsData.sort((a, b) => b.date.getTime() - a.date.getTime()));
-      setProducts(productsData);
+      // Normaliser les types IN/OUT vers entry/exit
+      const normalizedMovements = movementsData.map(m => ({
+        ...m,
+        type: (m.type === 'IN' || m.type === 'entry') ? 'entry' : 'exit'
+      }));
+      
+      // Dédupliquer les mouvements basé sur id
+      const uniqueMovements = Array.from(
+        new Map(normalizedMovements.map(m => [m.id, m])).values()
+      );
+      
+      // Trier par nom de produit (A-Z)
+      const sortedMovements = uniqueMovements.sort((a, b) => {
+        const nameCompare = a.productName.localeCompare(b.productName, 'fr', { sensitivity: 'base' });
+        // Si même nom, trier par date (plus récent d'abord)
+        if (nameCompare === 0) {
+          return new Date(b.date).getTime() - new Date(a.date).getTime();
+        }
+        return nameCompare;
+      });
+      
+      setMovements(sortedMovements);
+      
+      // Trier les produits par ordre alphabétique (A-Z)
+      const sortedProducts = [...productsData].sort((a, b) => 
+        a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+      );
+      setProducts(sortedProducts);
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
@@ -117,6 +146,19 @@ export default function MovementsPage() {
   const netFlow = totalEntries - totalExits;
   const entriesCount = movements.filter((m) => m.type === 'entry').length;
   const exitsCount = movements.filter((m) => m.type === 'exit').length;
+
+  // Filter movements based on search query
+  const filteredMovements = movements.filter(movement => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      movement.productName.toLowerCase().includes(query) ||
+      movement.type.toLowerCase().includes(query) ||
+      (movement.notes && movement.notes.toLowerCase().includes(query)) ||
+      movement.quantity.toString().includes(query) ||
+      new Date(movement.date).toLocaleDateString('en-US').toLowerCase().includes(query)
+    );
+  });
 
   // Export to CSV
   function exportToCSV() {
@@ -296,6 +338,22 @@ export default function MovementsPage() {
             <CardDescription>Complete history of stock entries and exits</CardDescription>
           </CardHeader>
           <CardContent>
+            {/* Search Bar */}
+            <div className="mb-6 flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Input
+                  placeholder="Search by product name, type, date, or notes..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1); // Reset to first page on search
+                  }}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
             {isLoading ? (
               <div className="space-y-3">
                 {[...Array(8)].map((_, i) => (
@@ -303,19 +361,20 @@ export default function MovementsPage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Quantity</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Notes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {movements.map((movement) => (
+              <>
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Quantity</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Notes</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredMovements.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((movement) => (
                       <TableRow key={movement.id}>
                         <TableCell className="font-medium">{movement.productName}</TableCell>
                         <TableCell className="font-semibold">{movement.quantity}</TableCell>
@@ -349,6 +408,34 @@ export default function MovementsPage() {
                   </TableBody>
                 </Table>
               </div>
+              
+              {/* Pagination */}
+              {filteredMovements.length > itemsPerPage && (
+                <div className="mt-4 flex items-center justify-between">
+                  <p className="text-sm text-gray-600">
+                    Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filteredMovements.length)} of {filteredMovements.length} movements
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredMovements.length / itemsPerPage), p + 1))}
+                      disabled={currentPage >= Math.ceil(filteredMovements.length / itemsPerPage)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
             )}
           </CardContent>
         </Card>
@@ -379,7 +466,7 @@ export default function MovementsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {products.map((product) => (
-                      <SelectItem key={product.id} value={product.id}>
+                      <SelectItem key={product.id} value={String(product.id)}>
                         {product.name} (Stock: {product.quantity})
                       </SelectItem>
                     ))}

@@ -21,19 +21,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getCategories } from '@/lib/api/categories';
+import { Category } from '@/types';
 
 interface ProductModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onSave: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   product?: Product | null;
 }
 
 export default function ProductModal({ open, onClose, onSave, product }: ProductModalProps) {
-  const [categories, setCategories] = useState<string[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
     name: '',
-    category: '',
+    categoryId: 0,
     quantity: 0,
     supplier: '',
     unitPrice: 0,
@@ -42,7 +43,7 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
   useEffect(() => {
     async function loadCategories() {
       const cats = await getCategories();
-      setCategories(cats.map((c) => c.name));
+      setCategories(cats);
     }
     loadCategories();
   }, []);
@@ -51,7 +52,7 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
     if (product) {
       setFormData({
         name: product.name,
-        category: product.category,
+        categoryId: Number(product.categoryId) || 0,
         quantity: product.quantity,
         supplier: product.supplier,
         unitPrice: product.unitPrice,
@@ -59,7 +60,7 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
     } else {
       setFormData({
         name: '',
-        category: '',
+        categoryId: 0,
         quantity: 0,
         supplier: '',
         unitPrice: 0,
@@ -67,10 +68,21 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
     }
   }, [product, open]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
-    onClose();
+    
+    if (formData.categoryId === 0) {
+      alert('Please select a category');
+      return;
+    }
+    
+    try {
+      await onSave(formData as any);
+      onClose();
+    } catch (error) {
+      console.error('Failed to save product:', error);
+      alert('Failed to save product: ' + (error instanceof Error ? error.message : 'Unknown error'));
+    }
   };
 
   return (
@@ -99,8 +111,8 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
             <div className="grid gap-2">
               <Label htmlFor="category">Category</Label>
               <Select
-                value={formData.category}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
+                value={formData.categoryId.toString()}
+                onValueChange={(value) => setFormData({ ...formData, categoryId: parseInt(value) })}
                 required
               >
                 <SelectTrigger id="category">
@@ -108,8 +120,8 @@ export default function ProductModal({ open, onClose, onSave, product }: Product
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
+                    <SelectItem key={cat.id} value={cat.id.toString()}>
+                      {cat.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

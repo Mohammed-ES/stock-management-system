@@ -15,9 +15,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProductModal from '@/components/modals/ProductModal';
 import { getProducts, createProduct, updateProduct, deleteProduct, searchProducts } from '@/lib/api/products';
-import { Product } from '@/types';
+import { getCategories } from '@/lib/api/categories';
+import { Product, Category } from '@/types';
 import { Plus, Search, Edit, Trash2, AlertCircle, Download, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import Toast from '@/components/ui/Toast';
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -27,6 +30,9 @@ export default function ProductsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const itemsPerPage = 8;
 
   useEffect(() => {
@@ -40,8 +46,12 @@ export default function ProductsPage() {
   async function loadProducts() {
     try {
       const data = await getProducts();
-      setProducts(data);
-      setFilteredProducts(data);
+      // Trier les produits par ordre alphabétique (A-Z)
+      const sortedData = [...data].sort((a, b) => 
+        a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+      );
+      setProducts(sortedData);
+      setFilteredProducts(sortedData);
     } catch (error) {
       console.error('Failed to load products:', error);
     } finally {
@@ -52,12 +62,25 @@ export default function ProductsPage() {
   async function handleSearch() {
     if (!searchQuery.trim()) {
       setFilteredProducts(products);
+      setCurrentPage(1);
       return;
     }
 
     try {
-      const results = await searchProducts(searchQuery);
-      setFilteredProducts(results);
+      // Recherche locale pour une meilleure performance
+      const query = searchQuery.toLowerCase();
+      const results = products.filter(product => 
+        product.name.toLowerCase().includes(query) ||
+        (product.categoryName && product.categoryName.toLowerCase().includes(query)) ||
+        (product.supplier && product.supplier.toLowerCase().includes(query))
+      );
+      
+      // Trier les résultats alphabétiquement
+      const sortedResults = [...results].sort((a, b) => 
+        a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
+      );
+      
+      setFilteredProducts(sortedResults);
       setCurrentPage(1);
     } catch (error) {
       console.error('Search failed:', error);
@@ -67,25 +90,48 @@ export default function ProductsPage() {
   async function handleSaveProduct(productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) {
     try {
       if (editingProduct) {
-        await updateProduct(editingProduct.id, productData);
+        await updateProduct(String(editingProduct.id), productData);
+        setToast({ message: 'Product updated successfully!', type: 'success' });
       } else {
         await createProduct(productData);
+        setToast({ message: 'Product added successfully!', type: 'success' });
       }
       await loadProducts();
+      setIsModalOpen(false);
       setEditingProduct(null);
     } catch (error) {
       console.error('Failed to save product:', error);
+      const errorMsg = error instanceof Error ? error.message : 'Failed to save product';
+      setToast({ message: errorMsg, type: 'error' });
+      throw error; // Re-throw pour que le modal puisse aussi gérer l'erreur
     }
   }
 
   async function handleDelete(productId: string) {
-    if (confirm('⚠️ Delete Product - Are you sure you want to permanently delete this product? This action cannot be undone.')) {
-      try {
-        await deleteProduct(id);
+    setProductToDelete(productId);
+    setDeleteConfirmOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!productToDelete) return;
+    
+    try {
+      await deleteProduct(productToDelete);
+      await loadProducts();
+      setToast({ message: 'Product deleted successfully', type: 'success' });
+    } catch (error: any) {
+      console.error('Failed to delete product:', error);
+      
+      // Si le produit n'existe déjà plus (404), recharger la liste quand même
+      if (error?.message?.includes('not found') || error?.message?.includes('404')) {
         await loadProducts();
-      } catch (error) {
-        console.error('Failed to delete product:', error);
+        setToast({ message: 'Product was already deleted', type: 'error' });
+      } else {
+        setToast({ message: 'Failed to delete product', type: 'error' });
       }
+    } finally {
+      setDeleteConfirmOpen(false);
+      setProductToDelete(null);
     }
   }
 
@@ -134,40 +180,74 @@ export default function ProductsPage() {
   }
 
   // Import from CSV
-  function handleImportCSV(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImportCSV(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = async (e) => {
-      const text = e.target?.result as string;
-      const lines = text.split('\n');
-      const headers = lines[0].split(',');
-
-      for (let i = 1; i < lines.length; i++) {
-        if (!lines[i].trim()) continue;
-
-        const values = lines[i].split(',').map(v => v.replace(/^"|"$/g, '').trim());
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter(line => line.trim());
         
-        const newProduct = {
-          name: values[0],
-          categoryId: 1, // Default category
-          quantity: parseInt(values[2]) || 0,
-          supplier: values[3] || '',
-          price: parseFloat(values[4]) || 0,
-          description: '',
-          sku: `SKU-${Date.now()}-${i}`
-        };
-
-        try {
-          await createProduct(newProduct);
-        } catch (error) {
-          console.error('Failed to import product:', error);
+        if (lines.length < 2) {
+          setToast({ message: 'CSV file is empty or invalid', type: 'error' });
+          return;
         }
-      }
 
-      loadProducts();
-      alert('Import completed successfully!');
+        // Load categories to map names to IDs
+        const categoriesData = await getCategories();
+        const categoryMap = new Map(
+          categoriesData.map((cat: Category) => [cat.name.toLowerCase(), cat.id])
+        );
+
+        let importedCount = 0;
+        let failedCount = 0;
+
+        // Skip header row (index 0), start from 1
+        for (let i = 1; i < lines.length; i++) {
+          if (!lines[i].trim()) continue;
+
+          const values = lines[i].split(',').map(v => v.replace(/^"|"$/g, '').trim());
+          
+          // CSV format: Product Name, Category, Quantity, Supplier, Unit Price, Date Entry
+          const categoryName = values[1]?.toLowerCase() || '';
+          const categoryId = categoryMap.get(categoryName) || 1; // Default to first category if not found
+
+          const newProduct = {
+            name: values[0] || `Product ${i}`,
+            categoryId: categoryId,
+            quantity: parseInt(values[2]) || 0,
+            supplier: values[3] || '',
+            unitPrice: parseFloat(values[4]) || 0
+          };
+
+          try {
+            await createProduct(newProduct);
+            importedCount++;
+          } catch (error) {
+            console.error('Failed to import product:', error);
+            failedCount++;
+          }
+        }
+
+        await loadProducts();
+        
+        if (failedCount === 0) {
+          setToast({ 
+            message: `${importedCount} product(s) imported successfully!`, 
+            type: 'success' 
+          });
+        } else {
+          setToast({ 
+            message: `Imported ${importedCount} product(s). ${failedCount} failed.`, 
+            type: 'error' 
+          });
+        }
+      } catch (error) {
+        console.error('Import error:', error);
+        setToast({ message: 'Failed to import CSV file', type: 'error' });
+      }
     };
 
     reader.readAsText(file);
@@ -268,7 +348,7 @@ export default function ProductsPage() {
                           <TableCell className="font-medium">{product.name}</TableCell>
                           <TableCell>
                             <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-                              {product.category}
+                              {product.categoryName || product.category || 'N/A'}
                             </span>
                           </TableCell>
                           <TableCell>
@@ -285,9 +365,9 @@ export default function ProductsPage() {
                               {product.quantity}
                             </span>
                           </TableCell>
-                          <TableCell className="text-gray-600">{product.supplier}</TableCell>
+                          <TableCell className="text-gray-600">{product.supplier || 'N/A'}</TableCell>
                           <TableCell className="font-medium">
-                            {product.unitPrice ? product.unitPrice.toFixed(2) : '0.00'} MAD
+                            {product.unitPrice ? Number(product.unitPrice).toFixed(2) : '0.00'} MAD
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
@@ -301,7 +381,7 @@ export default function ProductsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => handleDeleteProduct(product.id)}
+                                onClick={() => handleDelete(product.id)}
                                 className="text-red-600 hover:text-red-700"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -357,6 +437,25 @@ export default function ProductsPage() {
         onSave={handleSaveProduct}
         product={editingProduct}
       />
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title="Delete Product"
+        description="Are you sure you want to permanently delete this product? This action cannot be undone and will remove all associated data."
+        onConfirm={confirmDelete}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+      />
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </DashboardLayout>
   );
 }

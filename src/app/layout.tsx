@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "StockMaster - Warehouse Management System",
-  description: "Modern stock management application for Moroccan companies",
+  title: "StockMaster Pro - Professional Warehouse Management",
+  description: "Enterprise-grade inventory management system for modern businesses",
 };
 
 export default function RootLayout({

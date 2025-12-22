@@ -6,14 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { updatePassword } from '@/lib/api/auth';
+import { updatePassword, updateProfile, getCurrentUser } from '@/lib/api/auth';
 import { User, Lock, CheckCircle2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const [profileData, setProfileData] = useState({
-    name: 'Admin',
-    email: 'magasinier@stockmaster.ma',
-    role: 'Magasinier',
+    name: '',
+    email: '',
+    role: '',
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -26,16 +26,51 @@ export default function SettingsPage() {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSuccess, setProfileSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Charger les données utilisateur au montage
+  React.useEffect(() => {
+    async function loadUserData() {
+      try {
+        const user = await getCurrentUser();
+        if (user) {
+          setProfileData({
+            name: user.name,
+            email: user.email,
+            role: user.role,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to load user data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadUserData();
+  }, []);
 
   async function handleUpdateProfile(e: React.FormEvent) {
     e.preventDefault();
     setIsUpdatingProfile(true);
+    setProfileError('');
+    setProfileSuccess(false);
     
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    
-    setIsUpdatingProfile(false);
-    alert('Profile updated successfully!');
+    try {
+      const updatedUser = await updateProfile(profileData.name, profileData.email);
+      setProfileData({
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+      });
+      setProfileSuccess(true);
+      setTimeout(() => setProfileSuccess(false), 5000);
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Failed to update profile');
+    } finally {
+      setIsUpdatingProfile(false);
+    }
   }
 
   async function handleUpdatePassword(e: React.FormEvent) {
@@ -125,6 +160,19 @@ export default function SettingsPage() {
                 <Button type="submit" className="w-full" disabled={isUpdatingProfile}>
                   {isUpdatingProfile ? 'Updating...' : 'Update Profile'}
                 </Button>
+                
+                {/* Messages de succès/erreur pour le profil */}
+                {profileSuccess && (
+                  <div className="flex items-center gap-2 rounded-md bg-green-50 p-3 text-sm text-green-700">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Profile updated successfully! Your email has been updated in the database.</span>
+                  </div>
+                )}
+                {profileError && (
+                  <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                    {profileError}
+                  </div>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -218,7 +266,7 @@ export default function SettingsPage() {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-600">Application Name:</span>
-                <span className="font-medium">StockMaster</span>
+                <span className="font-medium">StockMaster Pro</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Version:</span>
@@ -230,7 +278,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Environment:</span>
-                <span className="font-medium">Development</span>
+                <span className="font-medium text-green-600">Production</span>
               </div>
             </div>
           </CardContent>

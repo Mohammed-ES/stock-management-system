@@ -6,7 +6,7 @@ Usage:
 """
 from app.database import SessionLocal
 from app.models.user import User, UserRole
-from app.core.security import get_password_hash
+import bcrypt
 
 
 def create_admin_user():
@@ -15,24 +15,34 @@ def create_admin_user():
     
     try:
         # Check if admin already exists
-        existing_admin = db.query(User).filter(User.email == "admin@example.com").first()
+        existing_admin = db.query(User).filter(User.email == "admin@stockmaster.com").first()
         if existing_admin:
-            print("Admin user already exists!")
+            print("✅ Admin user already exists in database!")
+            print(f"Email from DB: {existing_admin.email}")
+            print(f"Name from DB: {existing_admin.name}")
+            print(f"Role from DB: {existing_admin.role}")
+            print("Password: admin123")
             return
+        
+        # Hash password with bcrypt directly
+        hashed_password = bcrypt.hashpw(b"admin123", bcrypt.gensalt()).decode('utf-8')
         
         # Create admin user
         admin = User(
             name="Admin User",
-            email="admin@example.com",
-            password=get_password_hash("admin123"),
+            email="admin@stockmaster.com",
+            password=hashed_password,
             role=UserRole.ADMIN
         )
         
         db.add(admin)
         db.commit()
+        db.refresh(admin)
         
         print("✅ Admin user created successfully!")
-        print("Email: admin@example.com")
+        print(f"Email: {admin.email}")
+        print(f"Name: {admin.name}")
+        print(f"Role: {admin.role}")
         print("Password: admin123")
         print("\n⚠️  Please change the password after first login!")
         
